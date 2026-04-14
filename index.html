@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Precios ML - Big Big Showroom</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f1117;
+            color: #e1e1e6;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a1d27 0%, #2d1f4e 100%);
+            padding: 24px 32px;
+            border-bottom: 2px solid #6c3ce0;
+        }
+        .header h1 {
+            font-size: 22px;
+            color: #fff;
+            font-weight: 700;
+        }
+        .header p {
+            color: #a0a0b0;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* Costos Config */
+        .config-panel {
+            background: #1a1d27;
+            border: 1px solid #2a2d3a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .config-panel h2 {
+            font-size: 14px;
+            color: #8b8ba0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .config-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .config-item label {
+            font-size: 11px;
+            color: #6c6c80;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .config-item input {
+            background: #12141c;
+            border: 1px solid #2a2d3a;
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: #e1e1e6;
+            font-size: 14px;
+            font-family: 'Consolas', monospace;
+            text-align: right;
+            width: 100%;
+        }
+        .config-item input:focus {
+            outline: none;
+            border-color: #6c3ce0;
+            box-shadow: 0 0 0 3px rgba(108, 60, 224, 0.15);
+        }
+
+        /* Input principal */
+        .main-input {
+            background: linear-gradient(135deg, #1a1d27 0%, #1f2233 100%);
+            border: 2px solid #6c3ce0;
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        .main-input label {
+            display: block;
+            font-size: 16px;
+            color: #a0a0b0;
+            margin-bottom: 12px;
+        }
+        .main-input input {
+            background: #12141c;
+            border: 2px solid #3a3d4a;
+            border-radius: 12px;
+            padding: 16px 24px;
+            color: #fff;
+            font-size: 32px;
+            font-family: 'Consolas', monospace;
+            text-align: center;
+            width: 300px;
+            max-width: 100%;
+        }
+        .main-input input:focus {
+            outline: none;
+            border-color: #6c3ce0;
+            box-shadow: 0 0 0 4px rgba(108, 60, 224, 0.2);
+        }
+        .main-input input::placeholder {
+            color: #3a3d4a;
+        }
+
+        /* Resultados */
+        .results { display: none; }
+        .results.visible { display: block; }
+
+        .section-title {
+            font-size: 14px;
+            color: #8b8ba0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 24px 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #2a2d3a;
+        }
+
+        /* Tabla de escenarios */
+        .scenarios-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .scenario-card {
+            background: #1a1d27;
+            border: 1px solid #2a2d3a;
+            border-radius: 12px;
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+        .scenario-card:hover {
+            border-color: #4a4d5a;
+        }
+        .scenario-card.ok { border-left: 4px solid #22c55e; }
+        .scenario-card.bad { border-left: 4px solid #ef4444; }
+        .scenario-card .label {
+            font-size: 12px;
+            color: #6c6c80;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .scenario-card .price {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'Consolas', monospace;
+            margin-bottom: 4px;
+        }
+        .scenario-card .price.green { color: #22c55e; }
+        .scenario-card .price.red { color: #ef4444; }
+        .scenario-card .detail {
+            font-size: 12px;
+            color: #6c6c80;
+            line-height: 1.8;
+        }
+        .scenario-card .detail span {
+            color: #a0a0b0;
+            font-family: 'Consolas', monospace;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge.ok { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+        .badge.bad { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+        /* Tabla precios sugeridos */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #2a2d3a;
+            margin-bottom: 24px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        thead th {
+            background: #1a1d27;
+            color: #8b8ba0;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 12px 16px;
+            text-align: right;
+            border-bottom: 2px solid #2a2d3a;
+            white-space: nowrap;
+        }
+        thead th:first-child { text-align: left; }
+        tbody td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #1a1d27;
+            text-align: right;
+            font-family: 'Consolas', monospace;
+            color: #c0c0d0;
+        }
+        tbody td:first-child {
+            text-align: left;
+            font-family: 'Segoe UI', sans-serif;
+            color: #e1e1e6;
+        }
+        tbody tr { background: #12141c; }
+        tbody tr:hover { background: #1a1d27; }
+        .row-ok td:nth-child(4) { color: #22c55e; }
+        .row-bad td:nth-child(4) { color: #ef4444; font-weight: 700; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 24px;
+            color: #3a3d4a;
+            font-size: 12px;
+        }
+
+        /* Toggle config */
+        .toggle-btn {
+            background: none;
+            border: 1px solid #2a2d3a;
+            color: #6c6c80;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+        .toggle-btn:hover { border-color: #6c3ce0; color: #a0a0b0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Calculadora de Precios ML</h1>
+        <p>Big Big Showroom &mdash; INSIGNIAINDU &amp; BIGBIGBA</p>
+    </div>
+
+    <div class="container">
+        <button class="toggle-btn" onclick="toggleConfig()">&#9881; Configurar costos ML</button>
+
+        <div class="config-panel" id="configPanel" style="display:none">
+            <h2>Estructura de costos ML</h2>
+            <div class="config-grid">
+                <div class="config-item">
+                    <label>Comisi&oacute;n %</label>
+                    <input type="number" id="cfgComision" value="15.5" step="0.1" onchange="calcular()">
+                </div>
+                <div class="config-item">
+                    <label>Cuotas %</label>
+                    <input type="number" id="cfgCuotas" value="4.5" step="0.1" onchange="calcular()">
+                </div>
+                <div class="config-item">
+                    <label>Env&iacute;o fijo $</label>
+                    <input type="number" id="cfgEnvio" value="4844" step="100" onchange="calcular()">
+                </div>
+                <div class="config-item">
+                    <label>Impuestos %</label>
+                    <input type="number" id="cfgImpuestos" value="1.1" step="0.1" onchange="calcular()">
+                </div>
+                <div class="config-item">
+                    <label>IIBB %</label>
+                    <input type="number" id="cfgIIBB" value="2.5" step="0.1" onchange="calcular()">
+                </div>
+                <div class="config-item">
+                    <label>Costo fijo &lt;$15k</label>
+                    <input type="number" id="cfgFijo1" value="1095" step="1" onchange="calcular()">
+                </div>
+                <div class="config-item">
+                    <label>Costo fijo $15-25k</label>
+                    <input type="number" id="cfgFijo2" value="2190" step="1" onchange="calcular()">
+                </div>
+                <div class="config-item">
+                    <label>Costo fijo $25-33k</label>
+                    <input type="number" id="cfgFijo3" value="2628" step="1" onchange="calcular()">
+                </div>
+            </div>
+        </div>
+
+        <div class="main-input">
+            <label>Ingres&aacute; el costo de referencia (precio TN promo o lista)</label>
+            <input type="text" id="costoInput" placeholder="40000" oninput="calcular()" autofocus>
+        </div>
+
+        <div class="results" id="results">
+
+            <div class="section-title">&#128176; Precio ML m&iacute;nimo para NO perder plata</div>
+            <div class="scenarios-grid" id="escenariosSinMargen"></div>
+
+            <div class="section-title">&#128200; Precio ML con 15% de margen sobre costo</div>
+            <div class="scenarios-grid" id="escenariosConMargen"></div>
+
+            <div class="section-title">&#128202; Tabla completa de escenarios</div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Escenario</th>
+                            <th>Precio ML Base</th>
+                            <th>Comprador ve</th>
+                            <th>Recib&iacute;s</th>
+                            <th>Ganancia</th>
+                            <th>Margen %</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaBody"></tbody>
+                </table>
+            </div>
+
+            <div class="section-title">&#128221; Desglose de costos (sin promo, margen 0%)</div>
+            <div class="scenarios-grid" id="desglose"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Calculadora ML &mdash; Big Big Showroom &mdash; Datos actualizados al 14/04/2026
+    </div>
+
+    <script>
+        function getConfig() {
+            return {
+                comision: parseFloat(document.getElementById('cfgComision').value) / 100,
+                cuotas: parseFloat(document.getElementById('cfgCuotas').value) / 100,
+                envio: parseFloat(document.getElementById('cfgEnvio').value),
+                impuestos: parseFloat(document.getElementById('cfgImpuestos').value) / 100,
+                iibb: parseFloat(document.getElementById('cfgIIBB').value) / 100,
+                fijo1: parseFloat(document.getElementById('cfgFijo1').value),
+                fijo2: parseFloat(document.getElementById('cfgFijo2').value),
+                fijo3: parseFloat(document.getElementById('cfgFijo3').value),
+            };
+        }
+
+        function costoFijo(precio, cfg) {
+            if (precio >= 33000) return 0;
+            if (precio >= 25000) return cfg.fijo3;
+            if (precio >= 15000) return cfg.fijo2;
+            return cfg.fijo1;
+        }
+
+        function calcRecibis(precioML, descPromo, cfg) {
+            const pe = precioML * (1 - descPromo);
+            const cargo = pe * cfg.comision;
+            const fijo = costoFijo(pe, cfg);
+            const cuotas = pe * cfg.cuotas;
+            const envio = cfg.envio;
+            const imp = pe * cfg.impuestos;
+            const iibb = pe * cfg.iibb;
+            return {
+                precioEfectivo: pe,
+                cargo, fijo, cuotas, envio, imp, iibb,
+                totalCostos: cargo + fijo + cuotas + envio + imp + iibb,
+                recibis: pe - (cargo + fijo + cuotas + envio + imp + iibb)
+            };
+        }
+
+        function precioMLMin(costo, margen, descPromo, cfg) {
+            const target = costo * (1 + margen);
+            const pctVar = cfg.comision + cfg.cuotas + cfg.impuestos + cfg.iibb;
+            const f = 1 - descPromo;
+            let precio = (target + cfg.envio) / (f * (1 - pctVar));
+            const pe = precio * f;
+            if (pe < 33000) {
+                const fijo = costoFijo(pe, cfg);
+                precio = (target + cfg.envio + fijo) / (f * (1 - pctVar));
+            }
+            return Math.ceil(precio / 100) * 100;
+        }
+
+        function fmt(n) {
+            if (isNaN(n)) return '-';
+            return '$' + Math.round(n).toLocaleString('es-AR');
+        }
+
+        function fmtPct(n) {
+            return (n * 100).toFixed(1) + '%';
+        }
+
+        const PROMOS = [
+            { name: 'Sin promo', desc: 0 },
+            { name: 'Promo 28%', desc: 0.28 },
+            { name: 'Promo 35%', desc: 0.35 },
+            { name: 'Promo 45%', desc: 0.45 },
+        ];
+
+        const MARGENES = [0, 0.10, 0.15, 0.25];
+
+        function calcular() {
+            const raw = document.getElementById('costoInput').value.replace(/\./g, '').replace(/,/g, '');
+            const costo = parseFloat(raw);
+            const resultsDiv = document.getElementById('results');
+
+            if (isNaN(costo) || costo <= 0) {
+                resultsDiv.classList.remove('visible');
+                return;
+            }
+            resultsDiv.classList.add('visible');
+
+            const cfg = getConfig();
+
+            // Escenarios sin margen
+            let html1 = '';
+            PROMOS.forEach(p => {
+                const mlMin = precioMLMin(costo, 0, p.desc, cfg);
+                const r = calcRecibis(mlMin, p.desc, cfg);
+                const ok = r.recibis >= costo;
+                html1 += `
+                    <div class="scenario-card ${ok ? 'ok' : 'bad'}">
+                        <div class="label">${p.name} (margen 0%)</div>
+                        <div class="price ${ok ? 'green' : 'red'}">${fmt(mlMin)}</div>
+                        <div class="detail">
+                            Comprador ve: <span>${fmt(r.precioEfectivo)}</span><br>
+                            Recib&iacute;s: <span>${fmt(r.recibis)}</span><br>
+                            Ganancia: <span>${fmt(r.recibis - costo)}</span>
+                            <span class="badge ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'PIERDE'}</span>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('escenariosSinMargen').innerHTML = html1;
+
+            // Escenarios con 15% margen
+            let html2 = '';
+            PROMOS.forEach(p => {
+                const mlMin = precioMLMin(costo, 0.15, p.desc, cfg);
+                const r = calcRecibis(mlMin, p.desc, cfg);
+                const ganancia = r.recibis - costo;
+                const margenReal = ganancia / costo;
+                html2 += `
+                    <div class="scenario-card ok">
+                        <div class="label">${p.name} (margen 15%)</div>
+                        <div class="price green">${fmt(mlMin)}</div>
+                        <div class="detail">
+                            Comprador ve: <span>${fmt(r.precioEfectivo)}</span><br>
+                            Recib&iacute;s: <span>${fmt(r.recibis)}</span><br>
+                            Ganancia: <span>${fmt(ganancia)}</span> (${fmtPct(margenReal)})
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('escenariosConMargen').innerHTML = html2;
+
+            // Tabla completa
+            let tbody = '';
+            MARGENES.forEach(margen => {
+                PROMOS.forEach(p => {
+                    const mlMin = precioMLMin(costo, margen, p.desc, cfg);
+                    const r = calcRecibis(mlMin, p.desc, cfg);
+                    const ganancia = r.recibis - costo;
+                    const margenReal = ganancia / costo;
+                    const ok = r.recibis >= costo;
+                    const rowClass = ok ? 'row-ok' : 'row-bad';
+                    tbody += `<tr class="${rowClass}">
+                        <td>${p.name} + ${(margen*100).toFixed(0)}% margen</td>
+                        <td>${fmt(mlMin)}</td>
+                        <td>${fmt(r.precioEfectivo)}</td>
+                        <td>${fmt(r.recibis)}</td>
+                        <td>${fmt(ganancia)}</td>
+                        <td>${fmtPct(margenReal)}</td>
+                        <td><span class="badge ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'PIERDE'}</span></td>
+                    </tr>`;
+                });
+            });
+            document.getElementById('tablaBody').innerHTML = tbody;
+
+            // Desglose
+            const mlSin = precioMLMin(costo, 0, 0, cfg);
+            const d = calcRecibis(mlSin, 0, cfg);
+            document.getElementById('desglose').innerHTML = `
+                <div class="scenario-card">
+                    <div class="label">Precio ML Base</div>
+                    <div class="price" style="color:#6c3ce0">${fmt(mlSin)}</div>
+                    <div class="detail">Este es el precio que publicar&iacute;as</div>
+                </div>
+                <div class="scenario-card">
+                    <div class="label">Desglose de costos</div>
+                    <div class="detail" style="line-height:2.2">
+                        Comisi&oacute;n ML (${fmtPct(cfg.comision)}): <span style="color:#ef4444">-${fmt(d.cargo)}</span><br>
+                        Costo fijo: <span style="color:#ef4444">-${fmt(d.fijo)}</span><br>
+                        Cuotas (${fmtPct(cfg.cuotas)}): <span style="color:#ef4444">-${fmt(d.cuotas)}</span><br>
+                        Env&iacute;o: <span style="color:#ef4444">-${fmt(d.envio)}</span><br>
+                        Impuestos (${fmtPct(cfg.impuestos)}): <span style="color:#ef4444">-${fmt(d.imp)}</span><br>
+                        IIBB (${fmtPct(cfg.iibb)}): <span style="color:#ef4444">-${fmt(d.iibb)}</span><br>
+                        <strong>Total costos: <span style="color:#ef4444">-${fmt(d.totalCostos)}</span></strong>
+                    </div>
+                </div>
+                <div class="scenario-card">
+                    <div class="label">Resultado</div>
+                    <div class="detail" style="line-height:2.2">
+                        Precio ML: <span>${fmt(mlSin)}</span><br>
+                        Costos ML: <span style="color:#ef4444">-${fmt(d.totalCostos)}</span><br>
+                        <strong>Recib&iacute;s: <span style="color:#22c55e">${fmt(d.recibis)}</span></strong><br>
+                        Costo TN: <span>-${fmt(costo)}</span><br>
+                        <strong>Ganancia: <span style="color:#22c55e">${fmt(d.recibis - costo)}</span></strong>
+                    </div>
+                </div>`;
+        }
+
+        function toggleConfig() {
+            const panel = document.getElementById('configPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // Formatear input con puntos de miles
+        document.getElementById('costoInput').addEventListener('input', function(e) {
+            let val = this.value.replace(/\D/g, '');
+            if (val) {
+                this.value = parseInt(val).toLocaleString('es-AR');
+            }
+        });
+    </script>
+</body>
+</html>
